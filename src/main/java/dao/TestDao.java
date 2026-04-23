@@ -13,7 +13,6 @@ import bean.Test;
 
 public class TestDao extends Dao {
 
-    // Вспомогательный метод для маппинга
     private List<Test> postFilter(ResultSet rSet, School school) throws Exception {
         List<Test> list = new ArrayList<>();
         StudentDao stuDao = new StudentDao();
@@ -36,8 +35,6 @@ public class TestDao extends Dao {
         Connection connection = getConnection();
         PreparedStatement statement = null;
 
-        // Если num > 0, ищем конкретный тест (для регистрации)
-        // Если num == 0, ищем ВСЕ тесты по предмету (для отчета по предмету)
         String sql = "SELECT s.no as student_no, s.name as student_name, s.ent_year, s.class_num, t.point, t.no as test_no " +
                      "FROM student s " +
                      "LEFT JOIN test t ON s.no = t.student_no AND t.subject_cd = ? ";
@@ -77,7 +74,6 @@ public class TestDao extends Dao {
                 test.setSubject(subject);
                 test.setSchool(school);
                 
-                // Получаем номер теста из БД (1 или 2)
                 int tNo = rSet.getInt("test_no");
                 test.setNo(rSet.wasNull() ? num : tNo);
 
@@ -94,7 +90,6 @@ public class TestDao extends Dao {
         return list;
     }
 
-    // ОСТАЛЬНЫЕ МЕТОДЫ (get, save, filter(student)) ОСТАЮТСЯ БЕЗ ИЗМЕНЕНИЙ...
     public List<Test> filter(Student student) throws Exception {
         Connection connection = getConnection();
         PreparedStatement statement = null;
@@ -159,6 +154,22 @@ public class TestDao extends Dao {
                 statement.setInt(4, test.getNo());
                 statement.setString(5, test.getSchool().getCd());
             }
+            return statement.executeUpdate() > 0;
+        } finally {
+            if (statement != null) statement.close();
+            if (connection != null) connection.close();
+        }
+    }
+    public boolean delete(Test test) throws Exception {
+        Connection connection = getConnection();
+        PreparedStatement statement = null;
+        try {
+            statement = connection.prepareStatement("delete from test where student_no=? and subject_cd=? and no=? and school_cd=?");
+            statement.setString(1, test.getStudent().getNo());
+            statement.setString(2, test.getSubject().getCd());
+            statement.setInt(3, test.getNo());
+            statement.setString(4, test.getSchool().getCd());
+            
             return statement.executeUpdate() > 0;
         } finally {
             if (statement != null) statement.close();
